@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>待办清单</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main>
+    <h1>待办清单</h1>
+    <form>
+      <label for="title">新待办</label>
+      <div class="entry">
+        <input id="title" name="title" required placeholder="输入要做的事">
+        <button type="submit">添加</button>
+      </div>
+    </form>
+    <p id="empty" role="status">还没有待办事项。</p>
+    <ul id="tasks" aria-label="待办事项"></ul>
+  </main>
+  <script type="module">
+    import { loadTasks, addTask, toggleTask, removeTask } from './todo.js';
+
+    const form = document.querySelector('form');
+    const input = document.querySelector('#title');
+    const list = document.querySelector('#tasks');
+    const empty = document.querySelector('#empty');
+    let tasks = loadTasks();
+
+    function render() {
+      empty.hidden = tasks.length > 0;
+      list.replaceChildren();
+
+      for (const task of tasks) {
+        const item = document.createElement('li');
+        const label = document.createElement('label');
+        const checkbox = document.createElement('input');
+        const title = document.createElement('span');
+        const remove = document.createElement('button');
+
+        checkbox.type = 'checkbox';
+        checkbox.checked = task.completed;
+        title.textContent = task.title;
+        remove.type = 'button';
+        remove.textContent = '删除';
+        remove.setAttribute('aria-label', '删除待办：' + task.title);
+
+        checkbox.addEventListener('change', () => {
+          const index = tasks.indexOf(task);
+          tasks = toggleTask(tasks, task.id);
+          render();
+          list.children[index]?.querySelector('input')?.focus();
+        });
+        remove.addEventListener('click', () => {
+          const index = tasks.indexOf(task);
+          tasks = removeTask(tasks, task.id);
+          render();
+          const next = list.children[Math.min(index, tasks.length - 1)];
+          (next?.querySelector('button') ?? input).focus();
+        });
+
+        label.append(checkbox, title);
+        item.append(label, remove);
+        list.append(item);
+      }
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const title = input.value.trim();
+      if (!title) {
+        input.focus();
+        return;
+      }
+
+      tasks = addTask(tasks, title);
+      form.reset();
+      render();
+      input.focus();
+    });
+
+    render();
+  </script>
+</body>
+</html>
